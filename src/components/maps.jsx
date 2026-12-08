@@ -50,7 +50,7 @@ function useLeaflet(zoom) {
   const [offline, setOffline] = useState(false)
 
   useEffect(() => {
-    const made = L.map(box.current, { center: [23.16, 79.929], zoom, minZoom: 11, maxBounds: cityBounds.pad(0.3) })
+    const made = L.map(box.current, { center: [23.16, 79.929], zoom, minZoom: 11, zoomSnap: 0.5, maxBounds: cityBounds.pad(0.3) })
     // shortcut: OpenStreetMap's public tiles suit a demo, use a tile provider before real public traffic.
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -71,6 +71,7 @@ function useLeaflet(zoom) {
     setMap(made)
     return () => {
       resize.disconnect()
+      made._animatingZoom = false // Leaflet would otherwise finish a running zoom on a map that is gone.
       made.remove()
     }
   }, [])
@@ -139,7 +140,7 @@ export function HotspotMap({ layer, complaints, bins, selectedId, onSelect }) {
 }
 
 /** The planned round with numbered stops and the simulated truck. */
-export function RouteMap({ plan, done, progress }) {
+export function RouteMap({ plan, change, done, progress }) {
   const { lang, t } = useText()
   const { box, map, offline } = useLeaflet(12)
   const read = useRef(progress)
@@ -156,6 +157,7 @@ export function RouteMap({ plan, done, progress }) {
       L.polyline(line, { ...quiet, color: '#fff', weight: 10 }).addTo(group)
       const way = L.polyline(line, { ...quiet, color: '#067a55', weight: 6 }).addTo(group)
       const driven = L.polyline([], { ...quiet, color: '#8faea0', weight: 6 }).addTo(group)
+      let end = []
       for (const edge of plan.closed) {
         const [a, b, , , , ...bends] = net.geo.edges[edge]
         const { nodes } = net.geo
@@ -163,14 +165,20 @@ export function RouteMap({ plan, done, progress }) {
         for (let i = 0; i < bends.length; i += 2) points.push(net.toLatLng(bends[i], bends[i + 1]))
         points.push(net.toLatLng(nodes[2 * b], nodes[2 * b + 1]))
         L.polyline(points, { ...quiet, color: '#b42318', weight: 7, dashArray: '2 10' }).addTo(group)
-        L.marker(points[points.length >> 1], { ...quiet, icon: L.divIcon({ className: 'road-closed', iconSize: [30, 30], html: icons.blocked }) }).addTo(group)
+        // One sign for each closed stretch, not for every piece of it.
+        const sameStretch = end.includes(a) || end.includes(b)
+        end = [a, b]
+        if (!sameStretch) L.marker(points[points.length >> 1], { ...quiet, zIndexOffset: 4000, icon: L.divIcon({ className: 'road-closed', iconSize: [30, 30], html: icons.blocked }) }).addTo(group)
       }
       L.marker(DEPOT, { title: t('depot'), icon: L.divIcon({ className: 'depot-spot', iconSize: [38, 38], html: icons.truck }) }).addTo(group)
       const truck = L.marker(DEPOT, { ...quiet, zIndexOffset: 3000, icon: L.divIcon({ className: 'truck-spot', iconSize: [44, 44], html: icons.truck }) }).addTo(group)
-      if (!map.fitted || map.fitted !== plan.stops.length) {
-        map.fitBounds(way.getBounds(), { paddingTopLeft: [36, 60], paddingBottomRight: [36, 100], animate: false })
-        map.fitted = plan.stops.length
-      }
+      const room = { paddingTopLeft: [36, 60], paddingBottomRight: [36, 100], animate: false }
+      if (change?.kind === 'road') {
+        // Move close enough to see the closed road and the way around it.
+        const places = change.edges.flatMap((e) => net.geo.edges[e].slice(0, 2)).map((n) => net.toLatLng(net.geo.nodes[2 * n], net.geo.nodes[2 * n + 1]))
+        const p = pointAt(plan, read.current())
+        map.fitBounds(L.latLngBounds([...places, net.toLatLng(p.x, p.y)]).pad(0.35), { ...room, maxZoom: 15 })
+      } else map.fitBounds(way.getBounds(), room)
       let last = -1
       const frame = () => {
         if (stopped) return

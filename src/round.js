@@ -96,32 +96,39 @@ export function pause() {
 
 export const setSpeed = (speed) => set({ speed })
 
-/** Plans the rest of the round again from where the truck is now. */
-async function replan(ids, closed, change) {
+/** Plans the rest of the round again from where the truck is now. Returns null if a stop cannot be reached. */
+async function planRest(ids, closed) {
   const net = await loadNetwork()
-  const { plan, urgentFirst } = round
-  const from = cutAt(plan, progress)
+  const from = cutAt(round.plan, progress)
   const left = stopsFor(ids.filter((id) => !from.stops.some((s) => s.id === id)))
-  const next = planRound(net, DEPOT, left, { urgentFirst, closed, from })
-  if (!next) return false
-  set({ plan: next, change: { ...change, from: (plan.length - from.at) / 1000, to: (next.length - from.at) / 1000 } })
-  return true
+  const plan = planRound(net, DEPOT, left, { urgentFirst: round.urgentFirst, closed, from })
+  return plan && { plan, change: { from: (round.plan.length - from.at) / 1000, to: (plan.length - from.at) / 1000 } }
 }
+const use = ({ plan, change }, about) => set({ plan, change: { ...change, ...about } })
 
 export async function newUrgentStop() {
   const ids = round.plan.stops.map((s) => s.id)
   if (ids.length - round.done.length >= MAX_STOPS) return false
   const report = addSurprise()
   if (round.state !== 'planned') startWork([report.id])
-  return replan([...ids, report.id], round.plan.closed, { kind: 'stop', localityId: report.localityId })
+  const next = await planRest([...ids, report.id], round.plan.closed)
+  if (next) use(next, { kind: 'stop', localityId: report.localityId })
+  return Boolean(next)
 }
 
-/** Closes a street a little ahead of the truck. Tries the next one if closing it would cut a stop off. */
+/**
+ * Closes 800 m of the route, as roadworks or a procession would.
+ * Looks at six places ahead, skips any that would cut a stop off, and closes the one that matters most.
+ */
 export async function blockRoadAhead() {
-  const ahead = round.plan.marks.filter((m) => m.at > progress + 500 && m.edge >= 0)
-  for (const mark of ahead.slice(0, 25)) {
-    const closed = new Set(round.plan.closed).add(mark.edge)
-    if (await replan(round.plan.stops.map((s) => s.id), closed, { kind: 'road', edge: mark.edge })) return true
+  const ids = round.plan.stops.map((s) => s.id)
+  let worst = null
+  for (let i = 0; i < 6; i++) {
+    const start = progress + 500 + i * 600
+    const edges = round.plan.marks.filter((m) => m.edge >= 0 && m.at > start && m.at < start + 800).map((m) => m.edge)
+    const next = edges.length ? await planRest(ids, new Set([...round.plan.closed, ...edges])) : null
+    if (next && next.change.to > (worst?.change.to ?? 0)) worst = { ...next, edges }
   }
-  return false
+  if (worst) use(worst, { kind: 'road', edges: worst.edges })
+  return Boolean(worst)
 }

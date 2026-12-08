@@ -6,7 +6,7 @@ const strings = {
   report: ['Report garbage', 'कचरे की शिकायत करें'],
   navReport: ['Report', 'शिकायत'],
   heroTitle: ['See garbage in Jabalpur?\nPut it on the map.', 'जबलपुर में कचरा दिखा?\nनक्शे पर बताइए।'],
-  simulated: ['Simulated reports for demonstration', 'प्रदर्शन के लिए काल्पनिक शिकायतें'],
+  simulated: ['Simulated data for demonstration', 'प्रदर्शन के लिए काल्पनिक डेटा'],
   simulatedOne: ['Simulated report', 'काल्पनिक शिकायत'],
   yours: ['Sent from this browser', 'इसी ब्राउज़र से भेजी गई'],
   mapLabel: ['Map of reported garbage', 'कचरे की शिकायतों का नक्शा'],

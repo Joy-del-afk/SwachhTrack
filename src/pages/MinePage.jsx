@@ -70,7 +70,8 @@ export default function MinePage({ detail: sentId }) {
             </div>
             {c.photo && <img src={c.photo} alt={t('photoAlt')} />}
             <ol className="steps">
-              {STATUSES.map((s) => {
+              {/* A report can go straight to resolved. Then "in progress" is left out. */}
+              {STATUSES.filter((s) => statusOf(c) !== 'resolved' || steps.some((h) => h.status === s)).map((s) => {
                 const step = steps.findLast((h) => h.status === s)
                 return (
                   <li key={s} className={step ? s : 'waiting'} aria-current={statusOf(c) === s ? 'step' : undefined}>

@@ -148,7 +148,7 @@ export default function TeamRoute() {
 
       <section className="route-map">
         {view === 'streets'
-          ? <RouteMap plan={plan} done={done} progress={getProgress} />
+          ? <RouteMap plan={plan} change={change} done={done} progress={getProgress} />
           : <City3D complaints={complaints} bins={bins} plan={plan} progress={getProgress} selectedId={null} onPick={() => {}} view={VIEW} fallback={<p className="city-wait">{t('cityFailed')}</p>} />}
         <Switch label={t('roundView')} value={view} onChange={setView} options={[['streets', t('viewStreets')], ['city', t('viewCity')]]} />
         <p className="demo-label">{t('roundSim')}</p>
