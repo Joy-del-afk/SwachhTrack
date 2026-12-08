@@ -199,6 +199,9 @@ button.city-label::before { content: ''; position: absolute; inset: -9px 0; }
 button.bin-full { background: #c93222; color: #fff; }
 .city-label.selected { outline: 3px solid var(--forest); outline-offset: 2px; }
 .city-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; color: var(--quiet); font-weight: 650; text-align: center; }
+.city { isolation: isolate; }
+.no-3d { position: absolute; z-index: 700; left: 50%; bottom: 34px; width: min(440px, calc(100% - 32px)); padding: 10px 16px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 0.9375rem; transform: translateX(-50%); }
+.route-map .no-3d { bottom: 96px; }
 .city-zoom { position: absolute; right: 16px; top: 16px; display: grid; gap: 1px; border-radius: 10px; overflow: hidden; background: var(--line); box-shadow: 0 2px 10px rgb(7 59 42 / 0.16); }
 .city-zoom button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: #fff; }
 .city-zoom button:hover { background: var(--ground); }
@@ -458,7 +461,9 @@ button.bin-full { background: #c93222; color: #fff; }
 .counts { display: grid; gap: 12px; margin-top: 6px; }
 .counts .bar > span { background: #b93815; }
 .list-area .switch { display: flex; margin: 0 4px 14px; }
-.list-area .switch button { padding: 0 8px; }
+.list-area .switch button { padding: 0 6px; }
+.map-area .city { background: #edf5f0; }
+.map-area .city-zoom { top: 64px; }
 
 /* Bins */
 .bin-picture { flex: none; width: 74px; }
@@ -476,7 +481,7 @@ button.bin-full { background: #c93222; color: #fff; }
 .bin-grid a > span { display: grid; gap: 2px; }
 .bin-grid strong { font-size: 1.25rem; }
 
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
   .top { gap: 14px; padding: 0 18px; }
   .top nav a { padding: 0 10px; }
   .team-link { padding: 8px 13px; }
@@ -504,7 +509,7 @@ button.bin-full { background: #c93222; color: #fff; }
   footer { padding: 10px 16px; }
 
   .stage { height: auto; max-height: none; min-height: 0; display: flex; flex-direction: column; }
-  .stage .city { position: relative; order: 2; height: 430px; }
+  .stage .city { position: relative; flex: none; order: 2; height: 430px; }
   .pitch { width: auto; height: auto; padding: 24px 16px 4px; gap: 14px; }
   .pitch::before { display: none; }
   .pitch > p { font-size: 1.0625rem; }

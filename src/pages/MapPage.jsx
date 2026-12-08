@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import { binLevel, isOpen } from '../city.js'
 import { statusOf } from '../complaints.js'
 import { HEAT_COLOURS, recent } from '../components/heat.js'
+import { City3D } from '../components/City3D.jsx'
 import { HotspotMap } from '../components/maps.jsx'
 import { placeName, Switch } from '../components/ui.jsx'
 import { LOCALITIES, STATUSES } from '../data.js'
 import { useText } from '../i18n.js'
 import { useBins, useComplaints } from '../store.js'
 import { PickedBin, PickedReport } from './picked.jsx'
+
+const VIEW = { x: 0, z: 4, distance: 190, shift: 0, size: 1.25 }
 
 export default function MapPage({ detail: selectedId }) {
   const { lang, t } = useText()
@@ -19,8 +22,9 @@ export default function MapPage({ detail: selectedId }) {
   const sorted = useMemo(() => complaints.toSorted((a, b) => isOpen(b) - isOpen(a)), [complaints])
   const shown = filter === 'all' ? sorted : sorted.filter((c) => statusOf(c) === filter)
   const select = (id) => { location.hash = id ? `map-${id}` : 'map' }
-  const report = layer === 'reports' && shown.find((c) => c.id === selectedId)
-  const bin = layer === 'bins' && bins.find((b) => b.id === selectedId)
+  const listed = layer === 'reports' || layer === 'city'
+  const report = listed && shown.find((c) => c.id === selectedId)
+  const bin = (layer === 'bins' || layer === 'city') && bins.find((b) => b.id === selectedId)
   const counts = LOCALITIES.map((l) => ({ id: l.id, n: recent(complaints).filter((c) => c.localityId === l.id).length })).sort((a, b) => b.n - a.n)
 
   return (
@@ -31,7 +35,10 @@ export default function MapPage({ detail: selectedId }) {
       </section>
 
       <section className="map-area">
-        <HotspotMap layer={layer} complaints={layer === 'heat' ? complaints : shown} bins={bins} selectedId={report?.id ?? bin?.id} onSelect={select} />
+        {layer === 'city'
+          ? <City3D complaints={shown} bins={bins} plan={null} selectedId={report?.id ?? bin?.id} onPick={select} view={VIEW}
+              fallback={<HotspotMap layer="reports" complaints={shown} bins={bins} selectedId={report?.id} onSelect={select} />} />
+          : <HotspotMap layer={layer} complaints={layer === 'heat' ? complaints : shown} bins={bins} selectedId={report?.id ?? bin?.id} onSelect={select} />}
         <p className="demo-label">{t('simulated')}</p>
         {report && <PickedReport report={report} onClose={() => select(null)} />}
         {bin && <PickedBin bin={bin} onClose={() => select(null)} />}
@@ -39,9 +46,9 @@ export default function MapPage({ detail: selectedId }) {
 
       <section className="list-area">
         <Switch label={t('layerLabel')} value={layer} onChange={(next) => { setLayer(next); select(null) }}
-          options={[['reports', t('layerReports')], ['heat', t('layerHeat')], ['bins', t('layerBins')]]} />
+          options={[['reports', t('layerReports')], ['city', t('layerCity')], ['heat', t('layerHeat')], ['bins', t('layerBins')]]} />
 
-        {layer === 'reports' && (
+        {listed && (
           <>
             <div className="filters" role="group" aria-label={t('filterLabel')}>
               {['all', ...STATUSES].map((s) => (

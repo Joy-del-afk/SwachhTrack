@@ -52,7 +52,7 @@ export function City3D({ complaints, bins, plan, progress, selectedId, onPick, v
     })
   }, [city, complaints, bins, plan, selectedId, lang])
 
-  if (failed) return fallback
+  if (failed) return <div className="city">{fallback}<p className="no-3d" role="status">{t('cityFailed')}</p></div>
   return (
     <div className="city" role="region" aria-label={t('cityLabel')}>
       <div ref={box} className="city-canvas" />

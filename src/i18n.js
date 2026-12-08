@@ -80,7 +80,8 @@ const strings = {
   // 3D model
   cityLabel: ['3D model of Jabalpur with bins, reports and a collection truck', 'जबलपुर का 3D मॉडल: कूड़ेदान, शिकायतें और कचरा गाड़ी'],
   cityLoading: ['Building the city', 'शहर बन रहा है'],
-  cityFailed: ['This browser cannot show the 3D model. Use the street map instead.', 'यह ब्राउज़र 3D मॉडल नहीं दिखा सकता। सड़क वाला नक्शा देखें।'],
+  cityFailed: ['The 3D city cannot start here, so this is the flat map. Try Chrome or Edge with graphics acceleration turned on.', '3D शहर यहाँ शुरू नहीं हुआ, इसलिए सादा नक्शा दिख रहा है। Chrome या Edge में ग्राफ़िक्स एक्सेलरेशन चालू करके देखें।'],
+  layerCity: ['3D city', '3D शहर'],
   zoomIn: ['Closer', 'पास लाएँ'],
   zoomOut: ['Further away', 'दूर करें'],
   binFull: ['{n}% full', '{n}% भरा'],
