@@ -20,9 +20,9 @@ test('a pin outside Jabalpur is refused', () =>
 
 test('new reports start pending with the next number', () => {
   const made = createComplaint(good, seedComplaints())
-  assert.equal(made.id, 'JBP-1010')
+  assert.equal(made.id, `JBP-${1001 + seedComplaints().length}`)
   assert.equal(statusOf(made), 'pending')
-  assert.equal(createComplaint(good, [made]).id, 'JBP-1011')
+  assert.equal(createComplaint(good, [made]).id, `JBP-${1002 + seedComplaints().length}`)
   assert.equal(createComplaint(good, []).id, 'JBP-1001')
 })
 

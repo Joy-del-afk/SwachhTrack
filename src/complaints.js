@@ -56,3 +56,18 @@ export function createComplaint(draft, existing, now = Date.now()) {
     history: [{ status: 'pending', at: now }],
   }
 }
+
+/** Adds a new status to a report's history. `extra` can hold the crew's pickup photo and note. */
+export function withStatus(complaint, status, extra = {}, now = Date.now()) {
+  if (statusOf(complaint) === status) return complaint
+  return { ...complaint, history: [...complaint.history, { status, at: now, ...extra }] }
+}
+
+/** The newest pickup photo and note, if the report is resolved and the crew added one. */
+export const proofOf = (complaint) => {
+  const last = complaint.history.at(-1)
+  return last.status === 'resolved' && (last.photo || last.note) ? last : null
+}
+
+/** True when a citizen said the place was still dirty after it had been marked resolved. */
+export const wasReopened = (complaint) => statusOf(complaint) !== 'resolved' && complaint.history.some((h) => h.reopened)
