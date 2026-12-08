@@ -23,7 +23,7 @@ One loop that closes only when the citizen agrees:
 | --- | --- |
 | 3D city | A model of Jabalpur on its real street network, with bins, reports and a truck driving the suggested round |
 | Citizen reports | Form with checks and helpful messages, status timeline, pickup photo, confirm or reopen |
-| Hotspot map | Reports by status and severity, a 14-day heatmap, and bin levels |
+| Hotspot map | Reports by status and severity, the 3D city, a 14-day heatmap, and bin levels |
 | Sanitation dashboard | Statistics, charts, filters by status, type and locality, status changes with pickup photo |
 | Collection round | Shortest route for up to 12 stops, with the reasons. Block a road or add an urgent report during the round and it plans again |
 | Smart bins | Simulated levels, when each bin will be full, and a button to let time pass |
@@ -60,6 +60,10 @@ Open the address it prints, usually http://localhost:5173.
 
 - `npm test` runs the 19 automatic checks.
 - `npm run build` makes the version to put online, in the `dist` folder.
+
+## Put it online
+
+Import the GitHub repository in Vercel. `vercel.json` already has the right settings. The repository must contain the project files themselves, not a zip file.
 
 ## A three-minute demo
 
