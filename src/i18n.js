@@ -1,0 +1,82 @@
+import { createContext, useContext } from 'react'
+
+const strings = {
+  navMap: ['Hotspot map', 'हॉटस्पॉट नक्शा'],
+  navMine: ['My reports', 'मेरी शिकायतें'],
+  report: ['Report garbage', 'कचरे की शिकायत करें'],
+  navReport: ['Report', 'शिकायत'],
+  heroTitle: ['See garbage in Jabalpur?\nPut it on the map.', 'जबलपुर में कचरा दिखा?\nनक्शे पर बताइए।'],
+  simulated: ['Simulated reports for demonstration', 'प्रदर्शन के लिए काल्पनिक शिकायतें'],
+  simulatedOne: ['Simulated report', 'काल्पनिक शिकायत'],
+  yours: ['Sent from this browser', 'इसी ब्राउज़र से भेजी गई'],
+  mapLabel: ['Map of reported garbage', 'कचरे की शिकायतों का नक्शा'],
+  mapOffline: ['Streets could not load. Check your internet connection. Reports are still shown.', 'सड़कें लोड नहीं हुईं। इंटरनेट जाँचें। शिकायतें फिर भी दिख रही हैं।'],
+  filterLabel: ['Filter by status', 'स्थिति से छाँटें'],
+  all: ['All', 'सभी'],
+  pending: ['Pending', 'लंबित'],
+  progress: ['In progress', 'काम जारी'],
+  resolved: ['Resolved', 'हल हो गई'],
+  none: ['No reports with this status.', 'इस स्थिति की कोई शिकायत नहीं है।'],
+  bigMarker: ['Bigger markers are more severe', 'बड़े निशान ज़्यादा गंभीर हैं'],
+  uncollected: ['Uncollected garbage', 'कचरा नहीं उठा'],
+  overflowing: ['Overflowing bin', 'भरा हुआ कूड़ेदान'],
+  dumping: ['Illegal dumping', 'अवैध कचरा फेंकना'],
+  drain: ['Blocked drain', 'बंद नाली'],
+  severity: ['Severity', 'गंभीरता'],
+  low: ['Low', 'कम'],
+  medium: ['Medium', 'मध्यम'],
+  high: ['High', 'ज़्यादा'],
+  close: ['Close details', 'विवरण बंद करें'],
+  photoAlt: ['Photo sent with the report', 'शिकायत के साथ भेजी गई फ़ोटो'],
+  formIntro: ['All fields are needed except the photo.', 'फ़ोटो को छोड़कर सभी जानकारी ज़रूरी है।'],
+  qCategory: ['What did you see?', 'आपने क्या देखा?'],
+  qLocality: ['Which locality?', 'कौन सा इलाका?'],
+  chooseLocality: ['Choose a locality', 'इलाका चुनें'],
+  useLocation: ['Use my location', 'मेरी लोकेशन लें'],
+  locating: ['Finding you', 'लोकेशन खोज रहे हैं'],
+  pinHint: ['Tap the map or drag the pin to the exact spot.', 'सही जगह के लिए नक्शे पर टैप करें या पिन खिसकाएँ।'],
+  pinMapLabel: ['Map for placing the pin', 'पिन लगाने का नक्शा'],
+  pin: ['Location of the garbage', 'कचरे की जगह'],
+  qLandmark: ['Nearest landmark', 'सबसे नज़दीकी पहचान'],
+  landmarkEg: ['For example, opposite the bus stop', 'जैसे, बस स्टॉप के सामने'],
+  qDescription: ['Describe the problem', 'समस्या बताइए'],
+  qSeverity: ['How bad is it?', 'समस्या कितनी गंभीर है?'],
+  qPhoto: ['Photo (optional)', 'फ़ोटो (वैकल्पिक)'],
+  addPhoto: ['Add a photo', 'फ़ोटो जोड़ें'],
+  removePhoto: ['Remove photo', 'फ़ोटो हटाएँ'],
+  photoPrivacy: ['Avoid showing faces or number plates.', 'चेहरे या गाड़ी के नंबर न दिखाएँ।'],
+  send: ['Send report', 'शिकायत भेजें'],
+  sendNote: ['This prototype saves reports in this browser only. It does not contact the municipal corporation.', 'यह प्रोटोटाइप शिकायतें केवल इसी ब्राउज़र में रखता है। नगर निगम को कुछ नहीं भेजा जाता।'],
+  fixErrors: ['The report was not sent. Fix the fields marked below.', 'शिकायत नहीं भेजी गई। नीचे दिखाई गई गलतियाँ सुधारें।'],
+  errCategory: ['Choose what you saw.', 'चुनिए कि आपने क्या देखा।'],
+  errLocality: ['Choose a locality or tap the map.', 'इलाका चुनें या नक्शे पर टैप करें।'],
+  errOutside: ['The pin is outside Jabalpur. Move it inside the city.', 'पिन जबलपुर से बाहर है। उसे शहर के अंदर लाएँ।'],
+  errLandmark: ['Write a landmark of at least 3 characters.', 'कम से कम 3 अक्षरों में पहचान लिखें।'],
+  errDescription: ['Describe the problem in at least 10 characters.', 'कम से कम 10 अक्षरों में समस्या बताइए।'],
+  errSeverity: ['Choose how bad it is.', 'चुनिए कि समस्या कितनी गंभीर है।'],
+  errPhotoType: ['That file is not a photo this browser can open. Try a JPG or PNG.', 'यह फ़ोटो ब्राउज़र में नहीं खुल रही। JPG या PNG चुनें।'],
+  errPhotoSize: ['That photo is over 15 MB. Choose a smaller one.', 'यह फ़ोटो 15 MB से बड़ी है। छोटी फ़ोटो चुनें।'],
+  errGps: ['Your location is not available. Choose a locality instead.', 'आपकी लोकेशन नहीं मिली। इलाका चुनें।'],
+  errGpsOutside: ['You are outside Jabalpur. Choose a locality instead.', 'आप जबलपुर से बाहर हैं। इलाका चुनें।'],
+  errStorage: ['This browser has no space left to save the report. Remove the photo and send again.', 'ब्राउज़र में शिकायत रखने की जगह नहीं बची। फ़ोटो हटाकर फिर भेजें।'],
+  mineTitle: ['My reports', 'मेरी शिकायतें'],
+  mineEmpty: ['You have not sent any reports yet.', 'आपने अभी तक कोई शिकायत नहीं भेजी है।'],
+  sent: ['Report sent. Your number is', 'शिकायत भेज दी गई। आपका नंबर है'],
+  seeOnMap: ['See on map', 'नक्शे पर देखें'],
+  notYet: ['Not yet', 'अभी नहीं'],
+  footer: ['Hackathon prototype. Not a service of the Jabalpur Municipal Corporation.', 'हैकथॉन प्रोटोटाइप। यह जबलपुर नगर निगम की सेवा नहीं है।'],
+  reset: ['Reset demo data', 'डेमो डेटा रीसेट करें'],
+  resetAsk: ['Delete the reports you sent from this browser and restore the demo reports?', 'इस ब्राउज़र से भेजी गई शिकायतें हटाकर डेमो शिकायतें वापस लाएँ?'],
+  resetFailed: ['The demo data could not be reset because this browser is blocking storage.', 'डेमो डेटा रीसेट नहीं हुआ क्योंकि ब्राउज़र स्टोरेज रोक रहा है।'],
+}
+
+export const translate = (lang, key) => strings[key][lang === 'hi' ? 1 : 0]
+
+export const LangContext = createContext('en')
+
+/** Gives { lang, t, date } for the current language. */
+export function useText() {
+  const lang = useContext(LangContext)
+  const format = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return { lang, t: (key) => translate(lang, key), date: (at) => format.format(at) }
+}
