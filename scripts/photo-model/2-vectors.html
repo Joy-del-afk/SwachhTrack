@@ -1,0 +1,7 @@
+<body><script type="module">
+import {ImageEmbedder} from './vision_bundle.mjs'
+const fs={wasmLoaderPath:'/wasm/vision_wasm_internal.js',wasmBinaryPath:'/wasm/vision_wasm_internal.wasm'}
+window.setup=async m=>{window.e=await ImageEmbedder.createFromOptions(fs,{baseOptions:{modelAssetPath:m},runningMode:'IMAGE',l2Normalize:true})}
+window.run=async list=>{const out=[];for(const f of list){const i=new Image();i.src='/img/'+f;await i.decode();out.push(Array.from(e.embed(i).embeddings[0].floatEmbedding))}return out}
+window.ready=1
+</script></body>

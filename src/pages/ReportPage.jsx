@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { insideCity, localityForPin, MAX_DESCRIPTION, validateDraft } from '../complaints.js'
 import { Icon } from '../components/Icon.jsx'
 import { PinMap } from '../components/maps.jsx'
+import { PhotoPicker } from '../components/ui.jsx'
 import { CATEGORIES, LOCALITIES, SEVERITIES } from '../data.js'
 import { useText } from '../i18n.js'
-import { readPhoto } from '../photo.js'
 import { addComplaint } from '../store.js'
 
 const EMPTY = { category: '', localityId: '', pin: null, landmark: '', description: '', severity: '', photo: null }
@@ -48,17 +48,6 @@ export default function ReportPage() {
     )
   }
 
-  async function choosePhoto(event) {
-    const file = event.target.files[0]
-    event.target.value = '' // lets the same file be chosen again
-    if (!file) return
-    try {
-      change({ photo: await readPhoto(file) })
-    } catch (error) {
-      setErrors((e) => ({ ...e, photo: error.message }))
-    }
-  }
-
   function submit(event) {
     event.preventDefault()
     const found = validateDraft(draft)
@@ -69,7 +58,7 @@ export default function ReportPage() {
       return
     }
     try {
-      location.hash = `/mine/${addComplaint(draft).id}`
+      location.hash = `mine-${addComplaint(draft).id}`
     } catch {
       setErrors({ form: 'errStorage' })
     }
@@ -134,20 +123,8 @@ export default function ReportPage() {
           </div>
           {choices('severity', SEVERITIES, false)}
           <div className="field">
-            <span className="label">{t('qPhoto')}</span>
-            {draft.photo ? (
-              <div className="photo">
-                <img src={draft.photo} alt="" />
-                <button type="button" className="button plain" onClick={() => change({ photo: null })}>{t('removePhoto')}</button>
-              </div>
-            ) : (
-              <label className="button plain file">
-                <Icon name="camera" />{t('addPhoto')}
-                <input type="file" accept="image/*" onChange={choosePhoto} />
-              </label>
-            )}
+            <PhotoPicker label={t('qPhoto')} photo={draft.photo} onPhoto={(photo) => change({ photo })} />
             <p className="quiet">{t('photoPrivacy')}</p>
-            {errorText('photo')}
           </div>
           <button className="button dark">{t('send')}</button>
           <p className="quiet">{t('sendNote')}</p>

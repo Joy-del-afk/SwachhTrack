@@ -72,51 +72,33 @@ export function findItems(text) {
   return ITEMS.map((item) => ({ item, score: score(item) })).filter((f) => f.score).sort((a, b) => b.score - a.score).map((f) => f.item).slice(0, 8)
 }
 
-// What the photo model calls things, matched to our guide. The model knows 1,000 everyday objects, not waste.
-const SEEN = {
-  peels: 'banana|orange|lemon|Granny Smith|strawberry|fig|pineapple|jackfruit|custard apple|pomegranate|head cabbage|broccoli|cauliflower|zucchini|spaghetti squash|acorn squash|butternut squash|cucumber|artichoke|bell pepper|cardoon|mushroom',
-  leftovers: 'guacamole|consomme|hot pot|trifle|ice cream|French loaf|bagel|pretzel|cheeseburger|hotdog|mashed potato|carbonara|dough|meat loaf|pizza|potpie|burrito|chocolate sauce',
-  corncob: 'corn|ear',
-  bottle: 'water bottle|pop bottle|water jug|soap dispenser',
-  bag: 'plastic bag',
-  wrapper: 'packet',
-  newspaper: 'envelope|notebook|comic book|crossword puzzle|book jacket|menu|binder|web site|jigsaw puzzle',
-  cardboard: 'carton|crate|chest',
-  can: 'milk can|beer glass|bottlecap|can opener|cocktail shaker',
-  glass: 'beer bottle|wine bottle|whiskey jug|goblet|vase|red wine|beaker',
-  clothes: 'jean|jersey|sweatshirt|cardigan|sock|suit|pajama|wool|mitten|bath towel|dishrag|handkerchief|apron|kimono|miniskirt|abaya',
-  shoes: 'running shoe|sandal|Loafer|clog|cowboy boot',
-  toys: 'teddy|soccer ball|tennis ball|basketball|volleyball|ping-pong ball|balloon',
-  utensils: 'frying pan|wok|ladle|spatula|caldron|teapot|strainer|Dutch oven|wooden spoon',
-  pen: 'ballpoint|fountain pen|rubber eraser|pencil box|pencil sharpener|rule',
-  papercup: 'cup|coffee mug|espresso|plate',
-  bucket: 'bucket|tub|pitcher|measuring cup',
-  diaper: 'diaper',
-  bandage: 'Band Aid|swab',
-  mask: 'mask|gasmask|oxygen mask',
-  tissue: 'toilet tissue|paper towel',
-  phone: 'cellular telephone|iPod|hand-held computer|dial telephone',
-  computer: 'laptop|notebook computer|computer keyboard|mouse|desktop computer|monitor|screen|printer|hard disc|modem|typewriter keyboard|space bar',
-  charger: 'remote control|switch|joystick|loudspeaker|microphone',
-  appliance: 'iron|toaster|electric fan|radio|television|microwave|hand blower|digital clock|reflex camera|Polaroid camera|cassette player|CD player|tape player|vacuum|power drill|analog clock|wall clock|digital watch',
-  bulb: 'spotlight|table lamp|torch',
-  medicine: 'pill bottle|medicine chest',
-  syringe: 'syringe',
-  paint: 'paintbrush',
-  aerosol: 'hair spray|perfume|lighter|lotion|sunscreen',
-  oil: 'oil filter',
-}
-const itemFor = new Map(Object.entries(SEEN).flatMap(([id, names]) => names.split('|').map((name) => [name, id])))
-
 /**
- * Turns the model's guesses into items from our guide, most likely first.
- * Returns an empty list when nothing is likely enough, so the app can say it does not know.
+ * The last step of the photo model. Each kind has one weight for every number in the picture's description, plus a starting value.
+ * Returns the chance of each kind, most likely first. All chances together are 1.
  */
-export function itemsFromGuesses(guesses, least = 0.12) {
-  const total = {}
-  for (const { name, score } of guesses) {
-    const id = itemFor.get(name)
-    if (id) total[id] = (total[id] ?? 0) + score
-  }
-  return Object.entries(total).filter(([, score]) => score >= least).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, score]) => ({ item: itemById(id), score }))
+export function kindChances(numbers, kinds, weights) {
+  const width = numbers.length + 1
+  const scores = kinds.map((_, k) => {
+    let sum = weights[k * width + numbers.length]
+    for (let i = 0; i < numbers.length; i++) sum += numbers[i] * weights[k * width + i]
+    return sum
+  })
+  const top = Math.max(...scores)
+  const powers = scores.map((s) => Math.exp(s - top))
+  const total = powers.reduce((a, b) => a + b)
+  return kinds.map((kind, k) => ({ kind, score: powers[k] / total })).sort((a, b) => b.score - a.score)
+}
+
+// Which items from the guide belong to each kind the photo model knows.
+const ITEMS_OF_KIND = {
+  battery: ['battery'], biological: ['peels', 'leftovers', 'eggshell', 'leaves'], cardboard: ['cardboard', 'juicebox'], clothes: ['clothes'],
+  glass: ['glass', 'brokenglass'], metal: ['can', 'foil', 'utensils', 'aerosol'], paper: ['newspaper', 'papercup'], plastic: ['bottle', 'bag', 'milkpouch', 'bucket'],
+  shoes: ['shoes'], trash: ['wrapper', 'mask', 'diaper', 'tissue'],
+}
+export const SURE_ENOUGH = 0.5
+
+/** The kinds worth showing, with their items. Empty when the model is not sure enough, so the app can say so. */
+export function readGuess(chances) {
+  if (chances[0].score < SURE_ENOUGH) return []
+  return chances.filter((c) => c.score >= 0.15).slice(0, 2).map((c) => ({ ...c, items: ITEMS_OF_KIND[c.kind].map(itemById) }))
 }

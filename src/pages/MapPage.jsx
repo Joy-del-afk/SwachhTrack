@@ -1,68 +1,108 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { binLevel, isOpen } from '../city.js'
 import { statusOf } from '../complaints.js'
-import { Icon } from '../components/Icon.jsx'
+import { HEAT_COLOURS, recent } from '../components/heat.js'
 import { HotspotMap } from '../components/maps.jsx'
+import { placeName, Switch } from '../components/ui.jsx'
 import { LOCALITIES, STATUSES } from '../data.js'
 import { useText } from '../i18n.js'
-import { useComplaints } from '../store.js'
+import { useBins, useComplaints } from '../store.js'
+import { PickedBin, PickedReport } from './picked.jsx'
 
-export default function MapPage({ selectedId }) {
-  const { lang, t, date } = useText()
+export default function MapPage({ detail: selectedId }) {
+  const { lang, t } = useText()
   const complaints = useComplaints()
+  const bins = useBins()
+  const [layer, setLayer] = useState(selectedId?.startsWith('BIN') ? 'bins' : 'reports')
   const [filter, setFilter] = useState('all')
-  const shown = filter === 'all' ? complaints : complaints.filter((c) => statusOf(c) === filter)
-  const selected = shown.find((c) => c.id === selectedId)
-  const placeOf = (c) => LOCALITIES.find((l) => l.id === c.localityId)[lang]
-  const select = (id) => { location.hash = id ? `/map/${id}` : '/map' }
+  // Open reports first, so what needs attention is at the top.
+  const sorted = useMemo(() => complaints.toSorted((a, b) => isOpen(b) - isOpen(a)), [complaints])
+  const shown = filter === 'all' ? sorted : sorted.filter((c) => statusOf(c) === filter)
+  const select = (id) => { location.hash = id ? `map-${id}` : 'map' }
+  const report = layer === 'reports' && shown.find((c) => c.id === selectedId)
+  const bin = layer === 'bins' && bins.find((b) => b.id === selectedId)
+  const counts = LOCALITIES.map((l) => ({ id: l.id, n: recent(complaints).filter((c) => c.localityId === l.id).length })).sort((a, b) => b.n - a.n)
 
   return (
     <main className="map-page">
       <section className="hero">
         <h1>{t('heroTitle')}</h1>
-        <a className="button bright" href="#/report">{t('report')}</a>
+        <a className="button bright" href="#report">{t('report')}</a>
       </section>
 
       <section className="map-area">
-        <HotspotMap complaints={shown} selected={selected} onSelect={select} />
+        <HotspotMap layer={layer} complaints={layer === 'heat' ? complaints : shown} bins={bins} selectedId={report?.id ?? bin?.id} onSelect={select} />
         <p className="demo-label">{t('simulated')}</p>
-        {selected && (
-          <article className="details" aria-live="polite">
-            <button className="close" onClick={() => select(null)} aria-label={t('close')}><Icon name="x" /></button>
-            <span className={`tag ${statusOf(selected)}`}>{t(statusOf(selected))}</span>
-            <h2>{t(selected.category)}</h2>
-            <p>{selected.description[lang]}</p>
-            {selected.photo && <img src={selected.photo} alt={t('photoAlt')} />}
-            <p className="quiet">
-              {selected.landmark[lang]}, {placeOf(selected)}<br />
-              {t('severity')}: {t(selected.severity)}<br />
-              {selected.id}, {date(selected.history[0].at)}<br />
-              {t(selected.simulated ? 'simulatedOne' : 'yours')}
-            </p>
-          </article>
-        )}
+        {report && <PickedReport report={report} onClose={() => select(null)} />}
+        {bin && <PickedBin bin={bin} onClose={() => select(null)} />}
       </section>
 
       <section className="list-area">
-        <div className="filters" role="group" aria-label={t('filterLabel')}>
-          {['all', ...STATUSES].map((s) => (
-            <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}>
-              {t(s)} <span>{s === 'all' ? complaints.length : complaints.filter((c) => statusOf(c) === s).length}</span>
-            </button>
-          ))}
-        </div>
-        <p className="quiet legend">{t('bigMarker')}</p>
-        {shown.length === 0 && <p className="empty">{t('none')}</p>}
-        <ul className="spot-list">
-          {shown.map((c) => (
-            <li key={c.id}>
-              <button aria-current={c.id === selectedId || undefined} onClick={() => select(c.id)}>
-                <span className={`dot ${statusOf(c)}`} />
-                <span><strong>{t(c.category)}</strong><small>{placeOf(c)}</small></span>
-                <span className={`status-text ${statusOf(c)}`}>{t(statusOf(c))}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Switch label={t('layerLabel')} value={layer} onChange={(next) => { setLayer(next); select(null) }}
+          options={[['reports', t('layerReports')], ['heat', t('layerHeat')], ['bins', t('layerBins')]]} />
+
+        {layer === 'reports' && (
+          <>
+            <div className="filters" role="group" aria-label={t('filterLabel')}>
+              {['all', ...STATUSES].map((s) => (
+                <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}>
+                  {t(s)} <span>{s === 'all' ? complaints.length : complaints.filter((c) => statusOf(c) === s).length}</span>
+                </button>
+              ))}
+            </div>
+            <p className="quiet legend">{t('bigMarker')}</p>
+            {shown.length === 0 && <p className="empty">{t('none')}</p>}
+            <ul className="spot-list">
+              {shown.map((c) => (
+                <li key={c.id}>
+                  <button aria-current={c.id === selectedId || undefined} onClick={() => select(c.id)}>
+                    <span className={`dot ${statusOf(c)}`} />
+                    <span><strong>{t(c.category)}</strong><small>{placeName(c.localityId, lang)}</small></span>
+                    <span className={`status-text ${statusOf(c)}`}>{t(statusOf(c))}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {layer === 'heat' && (
+          <div className="layer-text">
+            <h2>{t('heatTitle')}</h2>
+            <p className="quiet">{t('heatText')}</p>
+            <div className="heat-key">
+              <span className="heat-bar" style={{ background: `linear-gradient(90deg, ${HEAT_COLOURS.join(', ')})` }} />
+              <span>{t('heatFew')}</span><span>{t('heatMany')}</span>
+            </div>
+            <ol className="counts">
+              {counts.map((c) => (
+                <li key={c.id}>
+                  <span>{placeName(c.id, lang)}</span>
+                  <span className="bar" aria-hidden="true"><span style={{ width: `${(c.n / Math.max(1, counts[0].n)) * 100}%` }} /></span>
+                  <strong aria-label={t('heatCount', { n: c.n })}>{c.n}</strong>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {layer === 'bins' && (
+          <div className="layer-text">
+            <h2>{t('binsTitle')}</h2>
+            <p className="quiet">{t('binsMapText')}</p>
+            <ul className="spot-list">
+              {bins.toSorted((a, b) => b.fill - a.fill).map((b) => (
+                <li key={b.id}>
+                  <button aria-current={b.id === selectedId || undefined} onClick={() => select(b.id)}>
+                    <span className={`dot level-${binLevel(b.fill)}`} />
+                    <span><strong>{placeName(b.localityId, lang)}</strong><small>{b.id}</small></span>
+                    <span className={`status-text level-${binLevel(b.fill)}`}>{t('binFull', { n: b.fill })}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
     </main>
   )
